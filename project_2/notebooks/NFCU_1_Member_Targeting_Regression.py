@@ -124,6 +124,37 @@ print(classification_report(y_te, (p_lr > 0.5).astype(int), target_names=['no', 
 
 # COMMAND ----------
 
+# DBTITLE 1,Optimize logistic regression
+# MAGIC %md
+# MAGIC ### Optimize the logistic model without leaking the future
+# MAGIC
+# MAGIC Tune only on training-period campaigns using chronological cross-validation, then score once on the later test period. Regularization strength and class weighting are the main controls; the out-of-time test set never enters the search.
+
+# COMMAND ----------
+
+# DBTITLE 1,Tune logistic hyperparameters
+from sklearn.model_selection import GridSearchCV, TimeSeriesSplit
+
+param_grid = {
+    'lr__C': [0.01, 0.1, 1.0, 10.0],
+    'lr__class_weight': [None, 'balanced'],
+}
+logit_search = GridSearchCV(
+    Pipeline([('pre', pre), ('lr', LogisticRegression(max_iter=2000))]),
+    param_grid,
+    scoring='roc_auc',
+    cv=TimeSeriesSplit(n_splits=5),
+    n_jobs=-1,
+)
+logit_search.fit(X_tr, y_tr)
+logit = logit_search.best_estimator_
+p_lr = logit.predict_proba(X_te)[:, 1]
+
+print('Best training-period parameters:', logit_search.best_params_)
+print(f"Best CV ROC AUC: {logit_search.best_score_:.3f} | Out-of-time ROC AUC: {roc_auc_score(y_te, p_lr):.3f} | PR AUC: {average_precision_score(y_te, p_lr):.3f}")
+
+# COMMAND ----------
+
 # MAGIC %md
 # MAGIC **Why it matters:** with about 11% yes overall, accuracy hides everything. ROC AUC says how well the model ranks members; PR AUC says how clean the top of the list is, compared with the base rate.
 
@@ -239,8 +270,30 @@ metrics = pd.DataFrame({
 spark.createDataFrame(deciles).write.mode('overwrite').option('overwriteSchema', 'true').saveAsTable('workspace.default.nfcu1_decile_gains')
 spark.createDataFrame(metrics).write.mode('overwrite').option('overwriteSchema', 'true').saveAsTable('workspace.default.nfcu1_model_metrics')
 
+# Keep an append-only model-monitoring history. A retry on the same UTC date
+# updates that date's snapshot instead of duplicating a point on the trend.
+from delta.tables import DeltaTable
+import datetime as _dt
+
+accuracy_history = metrics.copy()
+accuracy_history['refresh_date'] = _dt.datetime.now(_dt.timezone.utc).date()
+accuracy_history['train_rows'] = len(y_tr)
+accuracy_history['test_rows'] = len(y_te)
+accuracy_history['test_yes_rate'] = float(y_te.mean())
+history_table = 'workspace.default.nfcu1_accuracy_history'
+history_df = spark.createDataFrame(accuracy_history)
+if spark.catalog.tableExists(history_table):
+    (DeltaTable.forName(spark, history_table).alias('h')
+        .merge(history_df.alias('s'), 'h.refresh_date = s.refresh_date AND h.model = s.model')
+        .whenMatchedUpdateAll()
+        .whenNotMatchedInsertAll()
+        .execute())
+else:
+    history_df.write.mode('overwrite').saveAsTable(history_table)
+
 print(f"Wrote {len(deciles)} deciles to workspace.default.nfcu1_decile_gains (assumptions: ${cost:.0f}/contact, ${value:.0f}/yes)")
 print(f"Wrote {len(metrics)} model rows to workspace.default.nfcu1_model_metrics")
+print(f"Snapshot stored for {accuracy_history['refresh_date'].iloc[0]} in {history_table}")
 
 # COMMAND ----------
 
@@ -667,6 +720,8 @@ print("same grain, labels simply pending.')")
 # MAGIC
 # MAGIC On that later period, logistic regression reaches ROC AUC 0.748 and PR AUC 0.527, against a random-model PR AUC of 0.308 (the test base rate). With roughly a third of test members saying yes, accuracy is uninformative; ranking quality (ROC AUC) and top-of-list purity (PR AUC) are the metrics that matter.
 # MAGIC
+# MAGIC Optimization uses chronological cross-validation only within the training period to tune regularization and class weighting. The selected `C = 1.0` and unweighted logistic loss preserve the reported out-of-time metrics; no test data enters the search.
+# MAGIC
 # MAGIC ## Model comparison: complexity is not free
 # MAGIC
 # MAGIC Gradient boosting, usually the stronger learner, does *worse* out-of-time: ROC AUC 0.631 and PR AUC 0.426, versus 0.748 and 0.527 for logistic regression.
@@ -725,7 +780,7 @@ print("same grain, labels simply pending.')")
 # MAGIC
 # MAGIC Like the card-balance forecast, this analysis is wired to run on a schedule: a job reruns the notebook end to end on the 10th of each month at 10:00 Eastern. A cell added after the gains analysis publishes the model outputs as two Delta tables — `workspace.default.nfcu1_decile_gains`, one row per score decile with the yes rate, lift, cumulative share of all yes responses and decile profits under the stated cost/value assumptions, and `workspace.default.nfcu1_model_metrics`, the out-of-time ROC and PR AUC for both models — overwriting the previous run's values each time.
 # MAGIC
-# MAGIC The "Member Targeting Overview" dashboard reads these two tables directly (the response-pattern charts come live from the marketing CSV), so its model-results section refreshes automatically on every run. To score a newer extract of the data, replace the CSV; the next scheduled run retrains and republishes. The chain has been verified end to end: a manual run republished ten deciles and both model scores matching the numbers above — as expected for a deterministic refit on unchanged data — and failure notifications email the notebook owner if a scheduled run breaks.
+# MAGIC Each run also upserts both models' out-of-time ROC and PR AUC, training/test row counts, and test base rate into the append-only `workspace.default.nfcu1_accuracy_history` table. Same-day reruns replace that day's snapshot instead of duplicating it, so later months build a drift-monitoring series. The "Member Targeting Overview" dashboard reads the two output tables and this history directly (the response-pattern charts come live from the marketing CSV); its accuracy trend and history widgets therefore refresh automatically. To score a newer extract of the data, replace the CSV; the next scheduled run retrains and republishes. The chain has been verified end to end: a manual run republished ten deciles and both model scores matching the numbers above, plus the first accuracy-history snapshot. Failure notifications email the notebook owner if a scheduled run breaks.
 # MAGIC
 # MAGIC ## Limitations
 # MAGIC

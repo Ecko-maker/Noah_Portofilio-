@@ -25,6 +25,8 @@ Rows are in time order, so the model trains on the first 80% of campaigns and te
 
 On that later period, logistic regression reaches ROC AUC 0.748 and PR AUC 0.527, against a random-model PR AUC of 0.308 (the test base rate). With roughly a third of test members saying yes, accuracy is uninformative; ranking quality (ROC AUC) and top-of-list purity (PR AUC) are the metrics that matter.
 
+Optimization uses chronological cross-validation only within the training period to tune regularization and class weighting. The selected `C = 1.0` and unweighted logistic loss preserve the reported out-of-time metrics; no test data enters the search.
+
 ## Model comparison: complexity is not free
 
 Gradient boosting, usually the stronger learner, does *worse* out-of-time: ROC AUC 0.631 and PR AUC 0.426, versus 0.748 and 0.527 for logistic regression.
@@ -59,7 +61,7 @@ The model predicts who says yes *when called*; it cannot prove the call caused t
 
 Like the card-balance forecast, this analysis is wired to run on a schedule: a job reruns the notebook end to end on the 10th of each month at 10:00 Eastern. A cell added after the gains analysis publishes the model outputs as two Delta tables — `workspace.default.nfcu1_decile_gains`, one row per score decile with the yes rate, lift, cumulative share of all yes responses and decile profits under the stated cost/value assumptions, and `workspace.default.nfcu1_model_metrics`, the out-of-time ROC and PR AUC for both models — overwriting the previous run's values each time.
 
-The "Member Targeting Overview" dashboard reads these two tables directly (the response-pattern charts come live from the marketing CSV), so its model-results section refreshes automatically on every run. To score a newer extract of the data, replace the CSV; the next scheduled run retrains and republishes. The chain has been verified end to end: a manual run republished ten deciles and both model scores matching the numbers above — as expected for a deterministic refit on unchanged data — and failure notifications email the notebook owner if a scheduled run breaks.
+Each run also upserts both models' out-of-time ROC and PR AUC, training/test row counts, and test base rate into the append-only `workspace.default.nfcu1_accuracy_history` table. Same-day reruns replace that day's snapshot instead of duplicating it, so later months build a drift-monitoring series. The "Member Targeting Overview" dashboard reads the two output tables and this history directly (the response-pattern charts come live from the marketing CSV); its accuracy trend and history widgets therefore refresh automatically. To score a newer extract of the data, replace the CSV; the next scheduled run retrains and republishes. The chain has been verified end to end: a manual run republished ten deciles and both model scores matching the numbers above, plus the first accuracy-history snapshot. Failure notifications email the notebook owner if a scheduled run breaks.
 
 ## Limitations
 

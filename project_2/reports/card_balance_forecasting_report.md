@@ -21,6 +21,8 @@ On the log scale, STL separates a steadily rising trend from a repeating seasona
 
 The last 12 months (Nov 2025–Oct 2026) were held out and each model forecast them from Jan 2005–Oct 2025 training data. Damped Holt-Winters on logs was the clear winner (MAE 0.50 $bn, MAPE 0.57%), ahead of a naive last-value baseline (1.14 $bn) and SARIMA (1.90 $bn).
 
+SARIMA optimization compares order candidates with rolling three-month forecasts inside the training period before the final holdout. It selects `(1,1,0) x (0,1,1,12)` with 0.95% rolling-validation MAPE; this leakage-safe procedure leaves the reported holdout metrics unchanged.
+
 ## Rolling backtest and the 2020 shock
 
 A rolling-origin backtest re-fits every 6 months from 2012 and scores 3-month-ahead forecasts, averaging error across origins. The result nuance matters: across all origins SARIMA ranks first, but restricting to origins from 2021 (excluding the 2020 shock) flips the ranking to Holt-Winters first, SARIMA second. The 2020 shock dominates the *mean* error (one model's worst origin reaches ~12.8% MAPE) more than the *median* or the ordering.
@@ -64,9 +66,9 @@ Drawing 5,000 simulated 12-month paths from the fitted model turns the interval 
 
 The forecast is not a one-off: a scheduled job runs this notebook end to end on the 10th of each month at 09:00 Eastern — shortly after FRED publishes the previous month's G.19 data. The final cell of the notebook publishes the model outputs as two Delta tables: `workspace.default.nfcu2_forecast` holds the 12-month forecast with its 80% bounds, and `workspace.default.nfcu2_dec_probs` holds the year-end probabilities; both are overwritten on every run, so they always carry the latest refit.
 
-The "Card Balance Forecast Overview" dashboard reads these two tables directly (the balance history is read live from the G.19 CSV), so each scheduled run automatically refreshes the dashboard's forecast line, forecast table and summary numbers without any manual edit. To feed the pipeline newer data, download the same FRED series and replace the CSV; the next run picks it up.
+Each run also upserts every candidate model's actual and forecast values for the 12 holdout months into `workspace.default.nfcu2_accuracy_history`, including absolute error in $bn and percent. Same-day reruns replace that day's snapshot instead of duplicating it. The "Card Balance Forecast Overview" dashboard reads the two output tables and this history directly (the balance history is read live from the G.19 CSV), so each scheduled run automatically refreshes the forecast line, forecast table, summary numbers, MAE trend, and actual-month error table. To feed the pipeline newer data, download the same FRED series and replace the CSV; the next run picks it up.
 
-The chain has been verified end to end: a manual run republished 12 forecast months whose values match the forecast table above to one decimal — as expected for a deterministic refit on unchanged data — and failure notifications email the notebook owner if a scheduled run breaks.
+The chain has been verified end to end: a manual run republished 12 forecast months whose values match the forecast table above to one decimal and populated the accuracy-history baseline — as expected for a deterministic refit on unchanged data. Failure notifications email the notebook owner if a scheduled run breaks.
 
 ## Limitations
 

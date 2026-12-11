@@ -15,6 +15,15 @@
       ]
     },
     {
+      "name": "accuracy_history",
+      "displayName": "Out-of-time accuracy history",
+      "queryLines": [
+        "SELECT refresh_date, model, roc_auc, pr_auc, train_rows, test_rows, test_yes_rate\n",
+        "FROM workspace.default.nfcu1_accuracy_history\n",
+        "ORDER BY refresh_date, model"
+      ]
+    },
+    {
       "name": "kpi",
       "displayName": "Campaign KPIs",
       "queryLines": [
@@ -852,6 +861,159 @@
           "position": {
             "x": 6,
             "y": 16,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "line_accuracy_history",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "accuracy_history",
+                  "fields": [
+                    {
+                      "name": "refresh_date",
+                      "expression": "`refresh_date`"
+                    },
+                    {
+                      "name": "roc_auc",
+                      "expression": "AVG(`roc_auc`)"
+                    },
+                    {
+                      "name": "model",
+                      "expression": "`model`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "frame": {
+                "title": "Out-of-time ROC AUC by refresh - higher is better",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "refresh_date",
+                  "displayName": "Refresh date",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "roc_auc",
+                  "displayName": "ROC AUC",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "model",
+                  "displayName": "Model",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 21,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "table_accuracy_history",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "accuracy_history",
+                  "fields": [
+                    {
+                      "name": "refresh_date",
+                      "expression": "`refresh_date`"
+                    },
+                    {
+                      "name": "model",
+                      "expression": "`model`"
+                    },
+                    {
+                      "name": "roc_auc",
+                      "expression": "`roc_auc`"
+                    },
+                    {
+                      "name": "pr_auc",
+                      "expression": "`pr_auc`"
+                    },
+                    {
+                      "name": "test_rows",
+                      "expression": "`test_rows`"
+                    },
+                    {
+                      "name": "test_yes_rate",
+                      "expression": "`test_yes_rate`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "frame": {
+                "title": "Accuracy history (PR AUC and test context)",
+                "showTitle": true
+              },
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "refresh_date",
+                    "displayName": "refresh date"
+                  },
+                  {
+                    "fieldName": "model",
+                    "displayName": "model"
+                  },
+                  {
+                    "fieldName": "roc_auc",
+                    "displayName": "roc auc"
+                  },
+                  {
+                    "fieldName": "pr_auc",
+                    "displayName": "pr auc"
+                  },
+                  {
+                    "fieldName": "test_rows",
+                    "displayName": "test rows"
+                  },
+                  {
+                    "fieldName": "test_yes_rate",
+                    "displayName": "test yes rate"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 21,
             "width": 6,
             "height": 5
           }

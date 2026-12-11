@@ -47,6 +47,16 @@
       "queryLines": [
         "SELECT month, forecast_bn, low80_bn, high80_bn FROM workspace.default.nfcu2_forecast ORDER BY month"
       ]
+    },
+    {
+      "name": "accuracy_history",
+      "displayName": "Forecast error history",
+      "queryLines": [
+        "SELECT refresh_date, actual_month, model, actual_bn, forecast_bn,\n",
+        "absolute_error_bn, absolute_pct_error\n",
+        "FROM workspace.default.nfcu2_accuracy_history\n",
+        "ORDER BY refresh_date, actual_month, model"
+      ]
     }
   ],
   "pages": [
@@ -570,6 +580,167 @@
             "y": 8,
             "width": 6,
             "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "line_accuracy_history",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "accuracy_history",
+                  "fields": [
+                    {
+                      "name": "refresh_date",
+                      "expression": "`refresh_date`"
+                    },
+                    {
+                      "name": "absolute_error_bn",
+                      "expression": "AVG(`absolute_error_bn`)"
+                    },
+                    {
+                      "name": "model",
+                      "expression": "`model`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "frame": {
+                "title": "Average forecast MAE by refresh - lower is better",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "refresh_date",
+                  "displayName": "Refresh date",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "absolute_error_bn",
+                  "displayName": "MAE ($bn)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "model",
+                  "displayName": "Model",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 13,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "table_accuracy_history",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "accuracy_history",
+                  "fields": [
+                    {
+                      "name": "refresh_date",
+                      "expression": "`refresh_date`"
+                    },
+                    {
+                      "name": "actual_month",
+                      "expression": "`actual_month`"
+                    },
+                    {
+                      "name": "model",
+                      "expression": "`model`"
+                    },
+                    {
+                      "name": "actual_bn",
+                      "expression": "`actual_bn`"
+                    },
+                    {
+                      "name": "forecast_bn",
+                      "expression": "`forecast_bn`"
+                    },
+                    {
+                      "name": "absolute_error_bn",
+                      "expression": "`absolute_error_bn`"
+                    },
+                    {
+                      "name": "absolute_pct_error",
+                      "expression": "`absolute_pct_error`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "frame": {
+                "title": "Latest refresh: actual-month forecast errors",
+                "showTitle": true
+              },
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "refresh_date",
+                    "displayName": "refresh date"
+                  },
+                  {
+                    "fieldName": "actual_month",
+                    "displayName": "actual month"
+                  },
+                  {
+                    "fieldName": "model",
+                    "displayName": "model"
+                  },
+                  {
+                    "fieldName": "actual_bn",
+                    "displayName": "actual bn"
+                  },
+                  {
+                    "fieldName": "forecast_bn",
+                    "displayName": "forecast bn"
+                  },
+                  {
+                    "fieldName": "absolute_error_bn",
+                    "displayName": "absolute error bn"
+                  },
+                  {
+                    "fieldName": "absolute_pct_error",
+                    "displayName": "absolute pct error"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 13,
+            "width": 6,
+            "height": 6
           }
         }
       ],

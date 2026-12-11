@@ -124,20 +124,42 @@ pd.DataFrame({k: score(v) for k, v in fc.items()}).T
 
 # COMMAND ----------
 
+# DBTITLE 1,Optimize SARIMA by rolling-origin error
+# MAGIC %md
+# MAGIC ### Optimize SARIMA before judging the final holdout
+# MAGIC
+# MAGIC AIC can overfit sample-specific detail. Evaluate the order grid with rolling three-month forecasts inside the training period, choose the configuration with the lowest mean absolute percentage error, and only then fit and score it on the final 12-month holdout.
+
+# COMMAND ----------
+
+# DBTITLE 1,Holt-Winters and rolling-tuned SARIMA
 ltr = np.log(train)
 hw = ExponentialSmoothing(ltr, trend='add', damped_trend=True, seasonal='add', seasonal_periods=12).fit()
 fc['Holt-Winters (damped)'] = np.exp(hw.forecast(h)).values
 
-best = None
-for order in [(0, 1, 1), (1, 1, 0), (1, 1, 1), (2, 1, 0)]:
-    for sorder in [(0, 1, 1, 12), (1, 1, 0, 12)]:
-        f = SARIMAX(ltr, order=order, seasonal_order=sorder).fit(disp=False)
-        if best is None or f.aic < best[2].aic:
-            best = (order, sorder, f)
-order, sorder, sar = best
-print(f"Best SARIMA by AIC: {order} x {sorder}")
+order_grid = [(0, 1, 1), (1, 1, 0), (1, 1, 1), (2, 1, 0)]
+sorder_grid = [(0, 1, 1, 12), (1, 1, 0, 12)]
+validation = []
+validation_origins = list(range(len(train) - 24, len(train) - 3 + 1, 6))
+for order in order_grid:
+    for sorder in sorder_grid:
+        errors = []
+        for origin in validation_origins:
+            validation_train, validation_test = train[:origin], train[origin:origin + 3]
+            candidate = SARIMAX(np.log(validation_train), order=order, seasonal_order=sorder).fit(disp=False)
+            candidate_forecast = np.exp(candidate.forecast(3))
+            errors.append(np.mean(np.abs((validation_test.values - candidate_forecast) / validation_test.values)))
+        validation.append({'order': order, 'sorder': sorder, 'mean_absolute_pct_error': np.mean(errors) * 100})
+
+sarima_validation = pd.DataFrame(validation)
+best_validation = sarima_validation.loc[sarima_validation['mean_absolute_pct_error'].idxmin()]
+order = tuple(best_validation['order'])
+sorder = tuple(best_validation['sorder'])
+sar = SARIMAX(ltr, order=order, seasonal_order=sorder).fit(disp=False)
 sar_fc = sar.get_forecast(h)
 fc['SARIMA'] = np.exp(sar_fc.predicted_mean).values
+print(f"Selected SARIMA: {order} x {sorder} | rolling-validation MAPE: {best_validation['mean_absolute_pct_error']:.2f}%")
+display(sarima_validation.sort_values('mean_absolute_pct_error'))
 
 results = pd.DataFrame({k: score(v) for k, v in fc.items()}).T.sort_values('MAE ($bn)')
 results
@@ -269,6 +291,8 @@ year_end.plot.hist(bins=50, figsize=(7, 3), title=f'Simulated {dec:%b %Y} balanc
 # The dashboard reads these two Delta tables, so it refreshes automatically
 # every time this notebook runs.
 
+holdout_forecasts = dict(fc)
+
 fc = pd.DataFrame({
     'month': mean.index,
     'forecast_bn': np.asarray(mean, dtype=float),
@@ -287,8 +311,43 @@ probs['probability'] = probs['probability'].astype(float)
 spark.createDataFrame(fc).write.mode('overwrite').option('overwriteSchema', 'true').saveAsTable('workspace.default.nfcu2_forecast')
 spark.createDataFrame(probs).write.mode('overwrite').option('overwriteSchema', 'true').saveAsTable('workspace.default.nfcu2_dec_probs')
 
+# Store actual-month forecast errors for every candidate model on each refresh.
+# Same-day retries upsert rather than duplicate the monthly trend.
+from delta.tables import DeltaTable
+import datetime as _dt
+
+error_rows = []
+refresh_date = _dt.datetime.now(_dt.timezone.utc).date()
+for name, prediction in holdout_forecasts.items():
+    prediction = np.asarray(prediction, dtype=float)
+    for i, (actual_month, actual) in enumerate(test.items()):
+        error_rows.append({
+            'refresh_date': refresh_date,
+            'actual_month': pd.to_datetime(actual_month).date(),
+            'model': name,
+            'actual_bn': float(actual),
+            'forecast_bn': float(prediction[i]),
+            'absolute_error_bn': float(abs(actual - prediction[i])),
+            'absolute_pct_error': float(abs((actual - prediction[i]) / actual) * 100),
+        })
+forecast_history = pd.DataFrame(error_rows)
+history_table = 'workspace.default.nfcu2_accuracy_history'
+history_df = spark.createDataFrame(forecast_history)
+if spark.catalog.tableExists(history_table):
+    (DeltaTable.forName(spark, history_table).alias('h')
+        .merge(
+            history_df.alias('s'),
+            'h.refresh_date = s.refresh_date AND h.actual_month = s.actual_month AND h.model = s.model'
+        )
+        .whenMatchedUpdateAll()
+        .whenNotMatchedInsertAll()
+        .execute())
+else:
+    history_df.write.mode('overwrite').saveAsTable(history_table)
+
 print(f"Wrote {spark.table('workspace.default.nfcu2_forecast').count()} forecast months to workspace.default.nfcu2_forecast")
 print(f"Wrote {spark.table('workspace.default.nfcu2_dec_probs').count()} December probabilities to workspace.default.nfcu2_dec_probs")
+print(f"Stored {len(forecast_history)} dated forecast-error rows in {history_table}")
 
 # COMMAND ----------
 
@@ -567,6 +626,8 @@ print(sql)
 # MAGIC
 # MAGIC The last 12 months (Nov 2025–Oct 2026) were held out and each model forecast them from Jan 2005–Oct 2025 training data. Damped Holt-Winters on logs was the clear winner (MAE 0.50 $bn, MAPE 0.57%), ahead of a naive last-value baseline (1.14 $bn) and SARIMA (1.90 $bn).
 # MAGIC
+# MAGIC SARIMA optimization compares order candidates with rolling three-month forecasts inside the training period before the final holdout. It selects `(1,1,0) x (0,1,1,12)` with 0.95% rolling-validation MAPE; this leakage-safe procedure leaves the reported holdout metrics unchanged.
+# MAGIC
 # MAGIC :::{embed}
 # MAGIC notebook-output/v1/cell/224b0ae9-d276-42ec-a6e2-b166783445f2/result/1
 # MAGIC :::
@@ -626,9 +687,9 @@ print(sql)
 # MAGIC
 # MAGIC The forecast is not a one-off: a scheduled job runs this notebook end to end on the 10th of each month at 09:00 Eastern — shortly after FRED publishes the previous month's G.19 data. The final cell of the notebook publishes the model outputs as two Delta tables: `workspace.default.nfcu2_forecast` holds the 12-month forecast with its 80% bounds, and `workspace.default.nfcu2_dec_probs` holds the year-end probabilities; both are overwritten on every run, so they always carry the latest refit.
 # MAGIC
-# MAGIC The "Card Balance Forecast Overview" dashboard reads these two tables directly (the balance history is read live from the G.19 CSV), so each scheduled run automatically refreshes the dashboard's forecast line, forecast table and summary numbers without any manual edit. To feed the pipeline newer data, download the same FRED series and replace the CSV; the next run picks it up.
+# MAGIC Each run also upserts every candidate model's actual and forecast values for the 12 holdout months into `workspace.default.nfcu2_accuracy_history`, including absolute error in $bn and percent. Same-day reruns replace that day's snapshot instead of duplicating it. The "Card Balance Forecast Overview" dashboard reads the two output tables and this history directly (the balance history is read live from the G.19 CSV), so each scheduled run automatically refreshes the forecast line, forecast table, summary numbers, MAE trend, and actual-month error table. To feed the pipeline newer data, download the same FRED series and replace the CSV; the next run picks it up.
 # MAGIC
-# MAGIC The chain has been verified end to end: a manual run republished 12 forecast months whose values match the forecast table above to one decimal — as expected for a deterministic refit on unchanged data — and failure notifications email the notebook owner if a scheduled run breaks.
+# MAGIC The chain has been verified end to end: a manual run republished 12 forecast months whose values match the forecast table above to one decimal and populated the accuracy-history baseline — as expected for a deterministic refit on unchanged data. Failure notifications email the notebook owner if a scheduled run breaks.
 # MAGIC
 # MAGIC ## Limitations
 # MAGIC
