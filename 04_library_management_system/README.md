@@ -66,7 +66,7 @@ Database Design (3NF + Star Schema)
 ## 🗂️ Folder Structure
 
 ```
-project_4_library_management/
+04_library_management_system/
 │
 ├── sql/
 │   ├── Library-Managment-system.sql    ← V1: Initial schema + seed data

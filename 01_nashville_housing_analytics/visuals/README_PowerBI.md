@@ -195,8 +195,8 @@ nashville-housing-powerbi/
 
 | Project | Description | Link |
 |---------|-------------|------|
-| Data Cleaning Pipeline | DuckDB + SQL in Jupyter | [project_1/notebooks/01_data_cleaning.ipynb](../notebooks/01_data_cleaning.ipynb) |
-| Python EDA | Pandas + Seaborn analysis | [project_1/notebooks/02_eda.ipynb](../notebooks/02_eda.ipynb) |
+| Data Cleaning Pipeline | DuckDB + SQL in Jupyter | [01_nashville_housing_analytics/notebooks/01_data_cleaning.ipynb](../notebooks/01_data_cleaning.ipynb) |
+| Python EDA | Pandas + Seaborn analysis | [01_nashville_housing_analytics/notebooks/02_eda.ipynb](../notebooks/02_eda.ipynb) |
 | Power BI Dashboard | This repo | — |
 
 ---

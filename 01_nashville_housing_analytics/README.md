@@ -36,7 +36,7 @@ See [`reports/README_Portfolio.md`](reports/README_Portfolio.md) for the full wr
 ## 🗂️ Project Structure
 
 ```
-project_1/
+01_nashville_housing_analytics/
 ├── data/
 │   ├── raw/            # Original Excel source file
 │   └── processed/       # Cleaned CSV / Parquet / Power BI exports

@@ -47,7 +47,7 @@ Full write-ups: [`reports/member_offer_targeting_report.md`](reports/member_offe
 ## Folder structure
 
 ```
-project_2/
+02_credit_union_targeting_and_forecasting/
 ├── README.md
 ├── notebooks/
 │   ├── NFCU_1_Member_Targeting_Regression.py
