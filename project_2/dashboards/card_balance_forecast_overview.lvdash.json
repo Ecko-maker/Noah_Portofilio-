@@ -57,6 +57,16 @@
         "FROM workspace.default.nfcu2_accuracy_history\n",
         "ORDER BY refresh_date, actual_month, model"
       ]
+    },
+    {
+      "name": "ai_briefing",
+      "displayName": "AI monthly briefing",
+      "queryLines": [
+        "SELECT refresh_date, status, source, briefing\n",
+        "FROM workspace.default.nfcu_ai_briefing\n",
+        "ORDER BY refresh_date DESC\n",
+        "LIMIT 1"
+      ]
     }
   ],
   "pages": [
@@ -741,6 +751,75 @@
             "y": 13,
             "width": 6,
             "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "table_ai_briefing",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "ai_briefing",
+                  "fields": [
+                    {
+                      "name": "refresh_date",
+                      "expression": "`refresh_date`"
+                    },
+                    {
+                      "name": "status",
+                      "expression": "`status`"
+                    },
+                    {
+                      "name": "source",
+                      "expression": "`source`"
+                    },
+                    {
+                      "name": "briefing",
+                      "expression": "`briefing`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "frame": {
+                "title": "AI monthly briefing (Microsoft Foundry, every number checked against the data)",
+                "showTitle": true
+              },
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "refresh_date",
+                    "displayName": "refresh date"
+                  },
+                  {
+                    "fieldName": "status",
+                    "displayName": "status (verified / blocked / fallback)"
+                  },
+                  {
+                    "fieldName": "source",
+                    "displayName": "source"
+                  },
+                  {
+                    "fieldName": "briefing",
+                    "displayName": "briefing"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 19,
+            "width": 12,
+            "height": 5
           }
         }
       ],

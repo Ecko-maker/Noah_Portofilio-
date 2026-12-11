@@ -23,7 +23,7 @@ I am a data-driven problem solver with experience in:
 End-to-end analytics pipeline on 56,000+ Nashville residential housing transactions — SQL-style data cleaning via DuckDB, Python exploratory analysis, and an interactive Power BI dashboard.
 
 ### 2. [Credit-Union Analytics on Databricks: Member Targeting & Card Balance Forecasting](project_2/) 💳
-Two end-to-end Databricks projects on public data: a member offer-targeting model (leakage check, out-of-time validation, logistic regression vs. gradient boosting, profit-based contact plan) and a 12-month forecast of credit-union card balances (Holt-Winters and SARIMA, rolling backtest, Monte Carlo simulation), each with an AI/BI dashboard and a scheduled monthly refresh job.
+Two end-to-end Databricks projects on public data: a member offer-targeting model (leakage check, out-of-time validation, logistic regression vs. gradient boosting, profit-based contact plan) and a 12-month forecast of credit-union card balances (Holt-Winters and SARIMA, rolling backtest, Monte Carlo simulation), each with an AI/BI dashboard, model-accuracy monitoring and a scheduled monthly refresh job. A third notebook adds an AI layer: a Microsoft Foundry model writes the monthly briefing, and a number checker blocks it if any figure is not in the source data.
 
 ### 3. [Cereal Rating Analysis](project_3/) 🥣
 Exploratory data analysis and predictive modeling on 77 breakfast cereals to identify the nutritional drivers of health ratings, backed by an interactive Power BI dashboard.
