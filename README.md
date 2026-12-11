@@ -36,4 +36,4 @@ Two-track COVID-19 project: SQL Server exploration of global case/death/vaccinat
 
 ## 📬 Contact
 - **LinkedIn:** http://linkedin.com/noah-asgodom/
-- **Email:** noahasgodom104@gmail.com
+- **Email:** noahasgodom01@gmail.com
