@@ -1,0 +1,864 @@
+{
+  "datasets": [
+    {
+      "name": "model_metrics_lr",
+      "displayName": "Logistic model performance",
+      "queryLines": [
+        "SELECT roc_auc, pr_auc FROM workspace.default.nfcu1_model_metrics WHERE model = 'Logistic regression'"
+      ]
+    },
+    {
+      "name": "gains_model",
+      "displayName": "Model decile gains",
+      "queryLines": [
+        "SELECT * FROM workspace.default.nfcu1_decile_gains ORDER BY decile"
+      ]
+    },
+    {
+      "name": "kpi",
+      "displayName": "Campaign KPIs",
+      "queryLines": [
+        "SELECT COUNT(*) AS total_contacts,\n",
+        "SUM(CASE WHEN y = 'yes' THEN 1 ELSE 0 END) AS yes_count,\n",
+        "AVG(CASE WHEN y = 'yes' THEN 1.0 ELSE 0.0 END) AS yes_rate\n",
+        "FROM read_files('/Volumes/workspace/default/data/bank_marketing.csv', format => 'csv', sep => ';', header => true, inferSchema => true)"
+      ]
+    },
+    {
+      "name": "yes_by_poutcome",
+      "displayName": "Yes rate by previous outcome",
+      "queryLines": [
+        "SELECT poutcome,\n",
+        "COUNT(*) AS contacts,\n",
+        "AVG(CASE WHEN y = 'yes' THEN 1.0 ELSE 0.0 END) AS yes_rate\n",
+        "FROM read_files('/Volumes/workspace/default/data/bank_marketing.csv', format => 'csv', sep => ';', header => true, inferSchema => true)\n",
+        "GROUP BY poutcome"
+      ]
+    },
+    {
+      "name": "yes_by_contact",
+      "displayName": "Yes rate by contact type",
+      "queryLines": [
+        "SELECT contact,\n",
+        "COUNT(*) AS contacts,\n",
+        "AVG(CASE WHEN y = 'yes' THEN 1.0 ELSE 0.0 END) AS yes_rate,\n",
+        "SUM(CASE WHEN contact = 'cellular' THEN 1 ELSE 0 END) / COUNT(*) AS cell_share\n",
+        "FROM read_files('/Volumes/workspace/default/data/bank_marketing.csv', format => 'csv', sep => ';', header => true, inferSchema => true)\n",
+        "GROUP BY contact"
+      ]
+    },
+    {
+      "name": "yes_by_age_band",
+      "displayName": "Yes rate by age band",
+      "queryLines": [
+        "SELECT CASE\n",
+        "WHEN age < 25 THEN '18-24'\n",
+        "WHEN age < 35 THEN '25-34'\n",
+        "WHEN age < 45 THEN '35-44'\n",
+        "WHEN age < 55 THEN '45-54'\n",
+        "WHEN age < 65 THEN '55-64'\n",
+        "ELSE '65+' END AS age_band,\n",
+        "COUNT(*) AS contacts,\n",
+        "AVG(CASE WHEN y = 'yes' THEN 1.0 ELSE 0.0 END) AS yes_rate\n",
+        "FROM read_files('/Volumes/workspace/default/data/bank_marketing.csv', format => 'csv', sep => ';', header => true, inferSchema => true)\n",
+        "GROUP BY 1"
+      ]
+    },
+    {
+      "name": "yes_by_euribor",
+      "displayName": "Yes rate by interest rate",
+      "queryLines": [
+        "SELECT ROUND(euribor3m, 1) AS euribor_bin,\n",
+        "COUNT(*) AS contacts,\n",
+        "AVG(CASE WHEN y = 'yes' THEN 1.0 ELSE 0.0 END) AS yes_rate\n",
+        "FROM read_files('/Volumes/workspace/default/data/bank_marketing.csv', format => 'csv', sep => ';', header => true, inferSchema => true)\n",
+        "GROUP BY 1\n",
+        "HAVING COUNT(*) >= 100\n",
+        "ORDER BY 1"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "page_targeting",
+      "displayName": "Who says yes",
+      "layout": [
+        {
+          "widget": {
+            "name": "page_title",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "## Member offer targeting: who says yes"
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_contacts",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "kpi",
+                  "fields": [
+                    {
+                      "name": "total_contacts",
+                      "expression": "`total_contacts`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Total contacts",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "total_contacts",
+                  "displayName": "Total contacts",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_yesrate",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi",
+                  "fields": [
+                    {
+                      "name": "yes_rate",
+                      "expression": "`yes_rate`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Overall yes rate",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "yes_rate",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  },
+                  "displayName": "Yes rate"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 1,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_yescount",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi",
+                  "fields": [
+                    {
+                      "name": "yes_count",
+                      "expression": "`yes_count`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Yes responses",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "yes_count",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  },
+                  "displayName": "Yes responses"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_cellshare",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "yes_by_contact",
+                  "fields": [
+                    {
+                      "name": "cell_share",
+                      "expression": "AVG(`cell_share`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Contacts made by cellular",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "cell_share",
+                  "displayName": "Cellular share",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_poutcome",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "yes_by_poutcome",
+                  "fields": [
+                    {
+                      "name": "poutcome",
+                      "expression": "`poutcome`"
+                    },
+                    {
+                      "name": "avg(yes_rate)",
+                      "expression": "AVG(`yes_rate`)"
+                    }
+                  ],
+                  "disaggregated": false,
+                  "orders": [
+                    {
+                      "direction": "DESC",
+                      "expression": "AVG(`yes_rate`)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Yes rate by previous campaign outcome",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "poutcome",
+                  "displayName": "Previous outcome",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "measure-reversed",
+                      "measure": {
+                        "fieldName": "avg(yes_rate)"
+                      }
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "avg(yes_rate)",
+                  "displayName": "Yes rate",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 6,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_contact",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "yes_by_contact",
+                  "fields": [
+                    {
+                      "name": "contact",
+                      "expression": "`contact`"
+                    },
+                    {
+                      "name": "avg(yes_rate)",
+                      "expression": "AVG(`yes_rate`)"
+                    }
+                  ],
+                  "disaggregated": false,
+                  "orders": [
+                    {
+                      "direction": "DESC",
+                      "expression": "AVG(`yes_rate`)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Yes rate by contact type",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "contact",
+                  "displayName": "Contact type",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "measure-reversed",
+                      "measure": {
+                        "fieldName": "avg(yes_rate)"
+                      }
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "avg(yes_rate)",
+                  "displayName": "Yes rate",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 3,
+            "width": 6,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_age",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "yes_by_age_band",
+                  "fields": [
+                    {
+                      "name": "age_band",
+                      "expression": "`age_band`"
+                    },
+                    {
+                      "name": "avg(yes_rate)",
+                      "expression": "AVG(`yes_rate`)"
+                    }
+                  ],
+                  "disaggregated": false,
+                  "orders": [
+                    {
+                      "direction": "DESC",
+                      "expression": "AVG(`yes_rate`)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Yes rate by age band",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "age_band",
+                  "displayName": "Age band",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "measure-reversed",
+                      "measure": {
+                        "fieldName": "avg(yes_rate)"
+                      }
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "avg(yes_rate)",
+                  "displayName": "Yes rate",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 7,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "line_euribor",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "yes_by_euribor",
+                  "fields": [
+                    {
+                      "name": "euribor_bin",
+                      "expression": "`euribor_bin`"
+                    },
+                    {
+                      "name": "avg(yes_rate)",
+                      "expression": "AVG(`yes_rate`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Yes rate falls as interest rates rise (3-month Euribor)",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "euribor_bin",
+                  "displayName": "Euribor 3M (%)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "avg(yes_rate)",
+                  "displayName": "Yes rate",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 7,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "note_reading",
+            "multilineTextboxSpec": {
+              "lines": [
+                "### How to read this\n",
+                "\n",
+                "Members whose previous contact **succeeded** say yes most often; cellular beats landline roughly 3-to-1.\n",
+                "\n",
+                "Response is U-shaped in age: highest for the youngest and the 65+ band.\n",
+                "\n",
+                "The yes rate drops steeply as interest rates rise — the economy moved over the sample, which is why the notebook validates out-of-time.\n",
+                "Model scores, lift and profit below are republished monthly into Delta tables that this dashboard reads directly."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 12,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "section_model",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "### Model results (auto-refreshed monthly by the targeting job)"
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 15,
+            "width": 12,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_roc",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "model_metrics_lr",
+                  "fields": [
+                    {
+                      "name": "roc_auc",
+                      "expression": "MAX(`roc_auc`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "ROC AUC (logistic, out-of-time)",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "roc_auc",
+                  "displayName": "ROC AUC",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 3
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 16,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_pr",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "model_metrics_lr",
+                  "fields": [
+                    {
+                      "name": "pr_auc",
+                      "expression": "MAX(`pr_auc`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "PR AUC (random scores 0.308)",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "pr_auc",
+                  "displayName": "PR AUC",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 3
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 16,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_profit",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "gains_model",
+                  "fields": [
+                    {
+                      "name": "cumulative_profit",
+                      "expression": "MAX(`cumulative_profit`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Optimal plan profit (top deciles)",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "cumulative_profit",
+                  "displayName": "Optimal profit",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 16,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_deciles",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "gains_model",
+                  "fields": [
+                    {
+                      "name": "decile",
+                      "expression": "`decile`"
+                    },
+                    {
+                      "name": "avg(yes_rate)",
+                      "expression": "AVG(`yes_rate`)"
+                    }
+                  ],
+                  "disaggregated": false,
+                  "orders": [
+                    {
+                      "direction": "ASC",
+                      "expression": "`decile`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Yes rate by model-score decile (out-of-time test)",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "decile",
+                  "displayName": "Score decile",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "avg(yes_rate)",
+                  "displayName": "Yes rate",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 16,
+            "width": 6,
+            "height": 5
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ]
+}

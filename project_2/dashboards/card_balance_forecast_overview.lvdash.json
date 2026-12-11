@@ -1,0 +1,580 @@
+{
+  "datasets": [
+    {
+      "name": "series",
+      "displayName": "Actual + 12-month forecast",
+      "queryLines": [
+        "SELECT date AS month, revolving_credit_cu_musd / 1000.0 AS balance_bn, 'Actual' AS kind\n",
+        "FROM read_files('/Volumes/workspace/default/data/fred_credit_union_consumer_credit.csv', format => 'csv', header => true, inferSchema => true)\n",
+        "WHERE revolving_credit_cu_musd IS NOT NULL\n",
+        "UNION ALL\n",
+        "SELECT month, forecast_bn, 'Forecast' AS kind\n",
+        "FROM workspace.default.nfcu2_forecast"
+      ]
+    },
+    {
+      "name": "kpi",
+      "displayName": "Key numbers",
+      "queryLines": [
+        "SELECT\n",
+        "(SELECT revolving_credit_cu_musd / 1000.0 FROM read_files('/Volumes/workspace/default/data/fred_credit_union_consumer_credit.csv', format => 'csv', header => true, inferSchema => true) WHERE revolving_credit_cu_musd IS NOT NULL ORDER BY date DESC LIMIT 1) AS latest_actual,\n",
+        "(SELECT forecast_bn FROM workspace.default.nfcu2_forecast ORDER BY month LIMIT 1) AS nov_2026_fc,\n",
+        "(SELECT forecast_bn FROM workspace.default.nfcu2_forecast ORDER BY forecast_bn DESC LIMIT 1) AS dec_2026_fc,\n",
+        "(SELECT forecast_bn FROM workspace.default.nfcu2_forecast ORDER BY month DESC LIMIT 1) AS oct_2027_fc"
+      ]
+    },
+    {
+      "name": "mae_holdout",
+      "displayName": "Hold-out year MAE by model",
+      "queryLines": [
+        "SELECT * FROM VALUES\n",
+        "('Holt-Winters (damped, log)', 0.50),\n",
+        "('Naive last value', 1.14),\n",
+        "('SARIMA', 1.90)\n",
+        "AS m(model, mae_bn)"
+      ]
+    },
+    {
+      "name": "dec_probs",
+      "displayName": "December 2026 probabilities",
+      "queryLines": [
+        "SELECT threshold, probability FROM workspace.default.nfcu2_dec_probs ORDER BY threshold"
+      ]
+    },
+    {
+      "name": "fc_table",
+      "displayName": "12-month forecast table",
+      "queryLines": [
+        "SELECT month, forecast_bn, low80_bn, high80_bn FROM workspace.default.nfcu2_forecast ORDER BY month"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "page_forecast",
+      "displayName": "Card balance forecast",
+      "layout": [
+        {
+          "widget": {
+            "name": "page_title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Credit-union card balance forecast\n",
+                "\n",
+                "Monthly revolving credit at U.S. credit unions ($bn, not seasonally adjusted), Jan 2005 - Oct 2026, with the notebook's 12-month SARIMA forecast (Nov 2026 - Oct 2027). Source: Federal Reserve G.19 via FRED."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_latest",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "kpi",
+                  "fields": [
+                    {
+                      "name": "latest_actual",
+                      "expression": "MAX(`latest_actual`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Latest actual (Oct 2026)",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "latest_actual",
+                  "displayName": "Latest actual",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_nov",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "kpi",
+                  "fields": [
+                    {
+                      "name": "nov_2026_fc",
+                      "expression": "MAX(`nov_2026_fc`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Next month forecast",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "nov_2026_fc",
+                  "displayName": "Next month forecast",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_dec",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "kpi",
+                  "fields": [
+                    {
+                      "name": "dec_2026_fc",
+                      "expression": "MAX(`dec_2026_fc`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Peak forecast month",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "dec_2026_fc",
+                  "displayName": "Dec 2026 forecast",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "counter_oct27",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "kpi",
+                  "fields": [
+                    {
+                      "name": "oct_2027_fc",
+                      "expression": "MAX(`oct_2027_fc`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "12 months out",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "oct_2027_fc",
+                  "displayName": "12 months out",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 10,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "line_series",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "series",
+                  "fields": [
+                    {
+                      "name": "month",
+                      "expression": "`month`"
+                    },
+                    {
+                      "name": "balance_bn",
+                      "expression": "AVG(`balance_bn`)"
+                    },
+                    {
+                      "name": "kind",
+                      "expression": "`kind`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "frame": {
+                "title": "Actual balances and 12-month forecast ($bn)",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "month",
+                  "displayName": "Month",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "balance_bn",
+                  "displayName": "Balance ($bn)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "kind",
+                  "displayName": "Series",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_mae",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "mae_holdout",
+                  "fields": [
+                    {
+                      "name": "model",
+                      "expression": "`model`"
+                    },
+                    {
+                      "name": "mae_bn",
+                      "expression": "AVG(`mae_bn`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "Hold-out year error (MAE, $bn) - lower is better",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "model",
+                  "displayName": "Model",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "measure",
+                      "measure": {
+                        "fieldName": "mae_bn"
+                      }
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "mae_bn",
+                  "displayName": "MAE ($bn)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bar_probs",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "dec_probs",
+                  "fields": [
+                    {
+                      "name": "threshold",
+                      "expression": "`threshold`"
+                    },
+                    {
+                      "name": "probability",
+                      "expression": "AVG(`probability`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "title": "December 2026: chance of ending above...",
+                "showTitle": true
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "threshold",
+                  "displayName": "Threshold",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "probability",
+                  "displayName": "Probability",
+                  "scale": {
+                    "type": "quantitative",
+                    "format": {
+                      "type": "number-percent",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 0
+                      }
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 2,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "table_forecast",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "fc_table",
+                  "fields": [
+                    {
+                      "name": "month",
+                      "expression": "`month`"
+                    },
+                    {
+                      "name": "forecast_bn",
+                      "expression": "`forecast_bn`"
+                    },
+                    {
+                      "name": "low80_bn",
+                      "expression": "`low80_bn`"
+                    },
+                    {
+                      "name": "high80_bn",
+                      "expression": "`high80_bn`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "frame": {
+                "title": "12-month forecast with 80% interval ($bn)",
+                "showTitle": true
+              },
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "month",
+                    "displayName": "Month"
+                  },
+                  {
+                    "fieldName": "forecast_bn",
+                    "displayName": "Forecast"
+                  },
+                  {
+                    "fieldName": "low80_bn",
+                    "displayName": "80% low"
+                  },
+                  {
+                    "fieldName": "high80_bn",
+                    "displayName": "80% high"
+                  }
+                ],
+                "rowOrder": [
+                  {
+                    "by": "column",
+                    "field": {
+                      "index": 0
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "note_reading",
+            "multilineTextboxSpec": {
+              "lines": [
+                "### How to read this\n",
+                "\n",
+                "December is the seasonal peak (+2.7% vs trend); the forecast reflects it. Dec 2026: 92.2 $bn, 80% interval 90.7 - 93.7.\n",
+                "\n",
+                "On the held-out year (Nov 2025 - Oct 2026), damped Holt-Winters was most accurate (MAE 0.50 $bn) and the 80% interval covered 83% of months.\n",
+                "\n",
+                "In the rolling backtest SARIMA ranks first across all origins, but Holt-Winters ranks first once 2020 is excluded - the shock period dominates mean error.\n",
+                "\n",
+                "Actual balances are read live from the FRED G.19 CSV; forecast and simulation values are republished by the notebook's monthly scheduled job into workspace.default.nfcu2_forecast and nfcu2_dec_probs, which this dashboard reads directly. National data for all credit unions - not a single institution's card book."
+              ]
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 8,
+            "width": 6,
+            "height": 5
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ]
+}

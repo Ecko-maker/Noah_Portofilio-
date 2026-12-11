@@ -1,0 +1,36 @@
+{
+  "job_id": 583944516958587,
+  "description": "Runs the NFCU_2 credit-union card balance forecasting notebook end to end, republishing workspace.default.nfcu2_forecast and workspace.default.nfcu2_dec_probs so the Card Balance Forecast Overview dashboard stays current with the latest FRED G.19 data.",
+  "email_notifications": {
+    "on_failure": [
+      "<your-email@example.com>"
+    ]
+  },
+  "format": "MULTI_TASK",
+  "max_concurrent_runs": 1,
+  "name": "NFCU2 card balance forecast monthly refresh",
+  "parent_path": "/Workspace/Users/<your-email@example.com>",
+  "queue": {
+    "enabled": true
+  },
+  "schedule": {
+    "pause_status": "UNPAUSED",
+    "quartz_cron_expression": "0 0 9 10 * ? *",
+    "timezone_id": "America/New_York"
+  },
+  "tasks": [
+    {
+      "disabled": false,
+      "email_notifications": {},
+      "notebook_task": {
+        "notebook_path": "/Users/<your-email@example.com>/NFCU_2_Credit_Union_Card_Forecasting",
+        "source": "WORKSPACE"
+      },
+      "run_if": "ALL_SUCCESS",
+      "task_key": "run_forecast_notebook",
+      "timeout_seconds": 0
+    }
+  ],
+  "timeout_seconds": 0,
+  "webhook_notifications": {}
+}

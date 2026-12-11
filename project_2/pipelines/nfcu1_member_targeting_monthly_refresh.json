@@ -1,0 +1,36 @@
+{
+  "job_id": 906885295780064,
+  "description": "Runs the NFCU_1 member targeting regression notebook end to end, republishing workspace.default.nfcu1_decile_gains and workspace.default.nfcu1_model_metrics so the Member Targeting Overview dashboard's model results stay current with the latest data.",
+  "email_notifications": {
+    "on_failure": [
+      "<your-email@example.com>"
+    ]
+  },
+  "format": "MULTI_TASK",
+  "max_concurrent_runs": 1,
+  "name": "NFCU1 member targeting monthly refresh",
+  "parent_path": "/Workspace/Users/<your-email@example.com>",
+  "queue": {
+    "enabled": true
+  },
+  "schedule": {
+    "pause_status": "UNPAUSED",
+    "quartz_cron_expression": "0 0 10 10 * ? *",
+    "timezone_id": "America/New_York"
+  },
+  "tasks": [
+    {
+      "disabled": false,
+      "email_notifications": {},
+      "notebook_task": {
+        "notebook_path": "/Users/<your-email@example.com>/NFCU_1_Member_Targeting_Regression",
+        "source": "WORKSPACE"
+      },
+      "run_if": "ALL_SUCCESS",
+      "task_key": "run_targeting_notebook",
+      "timeout_seconds": 0
+    }
+  ],
+  "timeout_seconds": 0,
+  "webhook_notifications": {}
+}
