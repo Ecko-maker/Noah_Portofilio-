@@ -6,6 +6,18 @@ Two end-to-end Databricks projects that answer the two questions behind every cr
 
 **Tools:** Python (pandas, scikit-learn, statsmodels), SQL, PySpark/Delta Lake (MERGE upserts), Databricks (Unity Catalog volumes, Delta tables, AI/BI dashboards, Lakeflow Jobs, secret scopes), Microsoft Foundry (formerly Azure AI Foundry) via `azure-ai-projects` and the Responses API
 
+## Dashboards
+
+Published Databricks AI/BI dashboards, refreshed monthly by the Lakeflow Jobs (screenshots; the live dashboards sit in a private workspace).
+
+**Member targeting:** who says yes, and how well the model ranks members on later campaigns.
+
+![Member Targeting Overview dashboard](dashboards/screenshots/member_targeting_dashboard.png)
+
+**Card balance forecast:** actuals and the 12-month forecast, hold-out error by model, and December scenario odds.
+
+![Card Balance Forecast Overview dashboard](dashboards/screenshots/card_balance_forecast_dashboard.png)
+
 ## Key results
 
 **1. Member offer targeting** (who to reach)
