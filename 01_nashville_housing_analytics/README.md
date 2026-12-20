@@ -102,4 +102,4 @@ Dataset: Nashville Housing Data (public dataset)
 
 **Noah Asgodom**
 📧 noahasgodom104@gmail.com
-🔗 [LinkedIn](http://linkedin.com/noah-asgodom/)
+🔗 [LinkedIn](https://www.linkedin.com/in/noah-nta)

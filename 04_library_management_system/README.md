@@ -297,11 +297,11 @@ Open `erd/Capstone01_Noah_Asgodom.mwb` in MySQL Workbench to view the full Entit
 ## 👤 Author
 
 **Noah Asgodom** · CIS 203 — Relational Database Capstone
-📧 your.email@example.com
-🔗 [LinkedIn](https://linkedin.com/in/yourprofile) | [Portfolio](https://github.com/your-username)
+📧 noahasgodom01@gmail.com
+🔗 [LinkedIn](https://www.linkedin.com/in/noah-nta) | [Portfolio](https://github.com/Ecko-maker/Noah_Portofilio-)
 
 ---
 
 ## 📄 License
 
-[MIT License](LICENSE)
+[MIT License](../LICENSE)

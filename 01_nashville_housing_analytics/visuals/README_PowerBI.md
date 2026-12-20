@@ -25,7 +25,7 @@ This dashboard transforms a cleaned Nashville Housing dataset (processed via a P
 
 ## 🖥️ Dashboard Preview
 
-![Nashville Housing Market Dashboard](visuals/dashboard_preview.png)
+> Dashboard screenshot coming soon. Open `dashboard/Nashville_Housing_Dashboard.pbix` in Power BI Desktop to explore it.
 
 ---
 
@@ -151,7 +151,6 @@ nashville-housing-powerbi/
 │   └── Nashville_Housing_Dashboard.pbix    ← Power BI file
 │
 ├── visuals/
-│   └── dashboard_preview.png              ← Dashboard screenshot
 │
 ├── notebooks/
 │   ├── 01_data_cleaning.ipynb
@@ -205,10 +204,10 @@ nashville-housing-powerbi/
 
 **Noah Asgodom**
 📧 noahasgodom104@gmail.com
-🔗 [LinkedIn](http://linkedin.com/noah-asgodom/) | [Portfolio](https://github.com/Ecko-maker/Noah_Portofilio-)
+🔗 [LinkedIn](https://www.linkedin.com/in/noah-nta) | [Portfolio](https://github.com/Ecko-maker/Noah_Portofilio-)
 
 ---
 
 ## 📄 License
 
-[MIT License](LICENSE) — dataset sourced from public Nashville open data records.
+[MIT License](../../LICENSE) — dataset sourced from public Nashville open data records.
