@@ -31,42 +31,42 @@ All findings feed into a Power BI dashboard and lay the groundwork for a predict
 ## 📊 Visualisations & Key Insights
 
 ### 1 · SalePrice Distribution
-![SalePrice Distribution](visuals/01_saleprice_distribution.png)
+![SalePrice Distribution](../visuals/01_saleprice_distribution.png)
 
 > **Insight:** Sale prices are **right-skewed** — the mean sits noticeably above the median due to a long upper tail of luxury properties. The log-transformed view confirms the bulk of Nashville sales follow a near-normal distribution, which is typical in residential markets. This skew is important: raw SalePrice should not be used directly in linear regression without a log transformation.
 
 ---
 
 ### 2 · Average SalePrice by City
-![SalePrice by City](visuals/02_saleprice_by_city.png)
+![SalePrice by City](../visuals/02_saleprice_by_city.png)
 
 > **Insight:** Nashville, Brentwood, and Belle Meade consistently rank as the highest-priced markets. Cities like Antioch and Goodlettsville represent more affordable suburban pockets. The bubble chart reveals that **high-price cities are not always high-volume** — some are niche luxury micro-markets with fewer than 100 annual transactions, which limits statistical reliability for neighbourhood-level modelling.
 
 ---
 
 ### 3 · Total Assessed Value vs Sale Price
-![TotalValue vs SalePrice](visuals/03_totalvalue_vs_saleprice.png)
+![TotalValue vs SalePrice](../visuals/03_totalvalue_vs_saleprice.png)
 
 > **Insight:** Pearson r > 0.75 confirms a **strong positive correlation** between assessed value and sale price. Properties above the parity line (sale price > assessed value) indicate hot neighbourhoods where market demand exceeds tax assessments — common in rapidly gentrifying areas. Properties below the line may reflect distressed sales, foreclosures, or outdated assessments.
 
 ---
 
 ### 4 · Year Built vs Sale Price
-![YearBuilt vs SalePrice](visuals/04_yearbuilt_vs_saleprice.png)
+![YearBuilt vs SalePrice](../visuals/04_yearbuilt_vs_saleprice.png)
 
 > **Insight:** The decade chart reveals a **dual premium** pattern — modern builds (post-2000) command higher prices due to updated amenities, while pre-1940s properties carry a historic premium in certain in-demand neighbourhoods. Mid-century builds (1950–1980) typically show the lowest median prices, reflecting both age and lower construction standards of that era.
 
 ---
 
 ### 5 · Bedrooms vs Sale Price
-![Bedrooms vs SalePrice](visuals/05_bedrooms_vs_saleprice.png)
+![Bedrooms vs SalePrice](../visuals/05_bedrooms_vs_saleprice.png)
 
 > **Insight:** Price scales predictably up to 4 bedrooms, after which **diminishing returns** set in — 5+ bedroom homes show high variance, suggesting they range from investor-grade flips to true luxury estates. The dual-axis chart confirms that **3-bedroom homes dominate transaction volume**, making them the most liquid and comparable segment of the Nashville market.
 
 ---
 
 ### 6 · Correlation Heatmap
-![Correlation Heatmap](visuals/06_correlation_heatmap.png)
+![Correlation Heatmap](../visuals/06_correlation_heatmap.png)
 
 > **Insight:** `TotalValue`, `LandValue`, and `BuildingValue` are the strongest predictors of `SalePrice` — but they are also **highly correlated with each other** (multicollinearity). Including all three in a regression model would inflate standard errors. Recommendation: use `TotalValue` alone, or apply PCA/VIF analysis before modelling. `Bedrooms` and `YearBuilt` show moderate independent correlation and add useful signal.
 
@@ -151,10 +151,10 @@ jupyter>=1.0.0
 
 **Noah Asgodom**
 📧 noahasgodom104@gmail.com
-🔗 [LinkedIn](http://linkedin.com/noah-asgodom/) | [Portfolio](https://github.com/Ecko-maker/Noah_Portofilio-) | [Power BI Dashboard](../dashboard/Nashville_Housing_Dashboard.pbix)
+🔗 [LinkedIn](https://www.linkedin.com/in/noah-nta) | [Portfolio](https://github.com/Ecko-maker/Noah_Portofilio-) | [Power BI Dashboard](../dashboard/Nashville_Housing_Dashboard.pbix)
 
 ---
 
 ## 📄 License
 
-[MIT License](LICENSE) — dataset sourced from public Nashville open data records.
+[MIT License](../../LICENSE) — dataset sourced from public Nashville open data records.

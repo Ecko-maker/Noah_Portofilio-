@@ -35,5 +35,5 @@ A normalized relational database (3NF) and Star Schema for a library management 
 Two-track COVID-19 project: SQL Server exploration of global case/death/vaccination data feeding a Tableau dashboard, plus a Python time-series forecasting pipeline comparing regression models against naive baselines.
 
 ## 📬 Contact
-- **LinkedIn:** http://linkedin.com/noah-asgodom/
+- **LinkedIn:** https://www.linkedin.com/in/noah-nta
 - **Email:** noahasgodom01@gmail.com

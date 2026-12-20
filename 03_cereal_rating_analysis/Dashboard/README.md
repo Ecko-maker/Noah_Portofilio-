@@ -10,7 +10,7 @@
 **Project 3**  
 **Author:** Noah Asgodom
 
-![Cereal Rating Dashboard](screenshots/dashboard.png)
+> Dashboard screenshot coming soon. Open `Cereal_Rating_Dashboard.pbix` in Power BI Desktop to explore it.
 
 ---
 

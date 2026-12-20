@@ -85,7 +85,6 @@ nashville-housing-analytics/
 │   └── Nashville_Housing_Dashboard.pbix        # Power BI file
 │
 ├── visuals/
-│   ├── dashboard_preview.png
 │   ├── 01_saleprice_distribution.png
 │   ├── 02_saleprice_by_city.png
 │   ├── 03_totalvalue_vs_saleprice.png
@@ -134,7 +133,7 @@ The raw Nashville Housing Excel file required significant cleaning before analys
 
 ### Visual 1 · SalePrice Distribution
 
-![SalePrice Distribution](visuals/01_saleprice_distribution.png)
+![SalePrice Distribution](../visuals/01_saleprice_distribution.png)
 
 Sale prices are **right-skewed** with a long upper tail driven by luxury properties. The median ($205K) sits well below the mean ($327K), confirming that average price overstates the typical buyer's experience. The log-transformed histogram shows the bulk of transactions follow a near-normal distribution — a prerequisite check before any regression modelling.
 
@@ -142,7 +141,7 @@ Sale prices are **right-skewed** with a long upper tail driven by luxury propert
 
 ### Visual 2 · Average SalePrice by City
 
-![SalePrice by City](visuals/02_saleprice_by_city.png)
+![SalePrice by City](../visuals/02_saleprice_by_city.png)
 
 **Nashville** and **Brentwood** lead on average price, reflecting urban-core and high-income suburban premiums. **Nolensville** and **Mount Juliet** emerge as growth-opportunity markets — lower entry prices with rising suburban demand driven by Nashville's urban sprawl. The bubble chart reveals that several high-price cities have low transaction volumes, reducing their statistical reliability for modelling purposes.
 
@@ -150,7 +149,7 @@ Sale prices are **right-skewed** with a long upper tail driven by luxury propert
 
 ### Visual 3 · Total Assessed Value vs Sale Price
 
-![TotalValue vs SalePrice](visuals/03_totalvalue_vs_saleprice.png)
+![TotalValue vs SalePrice](../visuals/03_totalvalue_vs_saleprice.png)
 
 Pearson r > 0.75 confirms a strong linear relationship between assessed value and sale price. Properties above the parity line (sale > assessed) indicate hot sub-markets where demand outpaces tax assessment cycles. Properties below the line often reflect distressed sales, foreclosures, or outdated assessments — all investable signals for deal-sourcing.
 
@@ -158,7 +157,7 @@ Pearson r > 0.75 confirms a strong linear relationship between assessed value an
 
 ### Visual 4 · Year Built vs Sale Price
 
-![YearBuilt vs SalePrice](visuals/04_yearbuilt_vs_saleprice.png)
+![YearBuilt vs SalePrice](../visuals/04_yearbuilt_vs_saleprice.png)
 
 A **dual premium** pattern emerges: post-2000 new builds command higher prices due to modern amenities, while pre-1940 properties carry a historic premium in select in-demand neighbourhoods. Mid-century builds (1950–1980) show the lowest median prices — reflecting both age and lower construction standards of that era.
 
@@ -166,7 +165,7 @@ A **dual premium** pattern emerges: post-2000 new builds command higher prices d
 
 ### Visual 5 · Bedrooms vs Sale Price
 
-![Bedrooms vs SalePrice](visuals/05_bedrooms_vs_saleprice.png)
+![Bedrooms vs SalePrice](../visuals/05_bedrooms_vs_saleprice.png)
 
 Price scales predictably from 1 to 4 bedrooms, after which **diminishing returns** set in. The 3-bedroom segment dominates transaction volume — it is the most liquid, comparable, and investor-relevant inventory class in Nashville. 5+ bedroom homes show high variance, ranging from investor-grade flips to true luxury estates.
 
@@ -174,7 +173,7 @@ Price scales predictably from 1 to 4 bedrooms, after which **diminishing returns
 
 ### Visual 6 · Correlation Heatmap
 
-![Correlation Heatmap](visuals/06_correlation_heatmap.png)
+![Correlation Heatmap](../visuals/06_correlation_heatmap.png)
 
 `TotalValue`, `LandValue`, and `BuildingValue` are the strongest predictors of `SalePrice` but are **highly inter-correlated** — a multicollinearity risk for regression models. Recommendation: use `TotalValue` alone or apply VIF analysis before feature selection. `Bedrooms` and `YearBuilt` contribute moderate independent signal.
 
@@ -185,7 +184,7 @@ Price scales predictably from 1 to 4 bedrooms, after which **diminishing returns
 **File:** `dashboard/Nashville_Housing_Dashboard.pbix`  
 **Data source:** `data/processed/nashville_housing_powerbi.csv`
 
-![Nashville Housing Dashboard](visuals/dashboard_preview.png)
+> Dashboard screenshot coming soon. Open `dashboard/Nashville_Housing_Dashboard.pbix` in Power BI Desktop to explore it.
 
 ### KPI Cards
 
@@ -375,10 +374,10 @@ __pycache__/
 
 **Noah Asgodom**  
 📧 noahasgodom104@gmail.com  
-🔗 [LinkedIn](http://linkedin.com/noah-asgodom/) | [Portfolio](https://github.com/Ecko-maker/Noah_Portofilio-)
+🔗 [LinkedIn](https://www.linkedin.com/in/noah-nta) | [Portfolio](https://github.com/Ecko-maker/Noah_Portofilio-)
 
 ---
 
 ## 📄 License
 
-[MIT License](LICENSE) — dataset sourced from public Nashville open data records.
+[MIT License](../../LICENSE) — dataset sourced from public Nashville open data records.

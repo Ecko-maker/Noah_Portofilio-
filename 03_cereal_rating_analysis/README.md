@@ -4,7 +4,7 @@
 
 **Exploratory Data Analysis & Interactive Power BI Dashboard**
 
-![Dashboard Preview](Screenshots/dashboard_full.png)
+> Dashboard screenshot coming soon. Open `Dashboard/Cereal_Rating_Dashboard.pbix` in Power BI Desktop to explore it.
 
 ---
 
@@ -116,7 +116,7 @@ An interactive dashboard was built to make insights accessible to non-technical 
 **Noah Asgodom**  
 Data Analyst | Aspiring Data Scientist
 
-- **LinkedIn**: [Your Profile](www.linkedin.com/in/noah-nta)
+- **LinkedIn**: [Noah Asgodom](https://www.linkedin.com/in/noah-nta)
 - **Portfolio**: [Your Website](https://github.com/Ecko-maker/Noah_Portofilio-/tree/main/03_cereal_rating_analysis)
 
 ---
